@@ -1,8 +1,17 @@
 # LBR-Fuse
 
-LBR-Fuse reconstructs 30 m monthly NDVI from Landsat and Sentinel-2 observations. This repository accompanies *Stage-Aware Reconstruction of 30-m Monthly NDVI for Monitoring Intra-Annual Vegetation Dynamics in Mining Areas*. It contains the per-pixel implementation used in the whole-month holdout evaluation, the Earth Engine LandTrendr context routine, and a runnable example built from public observations.
+LBR-Fuse reconstructs 30 m monthly NDVI from Landsat and Sentinel-2 observations. This repository accompanies *Stage-Aware Reconstruction of 30-m Monthly NDVI for Monitoring Intra-Annual Vegetation Dynamics in Mining Areas*. The repository provides the per-pixel evaluation code and a Google Earth Engine implementation for generating a 30 m monthly NDVI image. Both have runnable examples built from public observations.
 
-## Quick start
+## Run in the Earth Engine Code Editor
+
+1. Open the [LBR-Fuse Code Editor example](https://code.earthengine.google.com/e45233bfcffde9857d22aa9b4d3faf06) and select a Google Cloud project registered for Earth Engine. You can also paste the [standalone JavaScript](gee/lbr_fuse_monthly.js) into a new Code Editor script.
+2. Click **Run**. Look for **Monthly NDVI 2021-08** in the map layers. In the Console, expand the output dictionary to see the example pixel's result, active LandTrendr stage and number of valid daily estimates.
+
+The default example covers a small area around the Python demonstration pixel at 110.22° E, 39.36° N. It should report **monthly_ndvi ≈ 0.26235849** and **31 valid daily estimates**. The script reads public Landsat and Sentinel-2 imagery and computes the stage, reflectance fits, daily fusion and monthly median in Earth Engine.
+
+Keep `withholdTargetMonth` set to `true` to exclude the entire target month from the Landsat and Sentinel-2 inputs. Set it to `false` for monthly monitoring that retains available target-month observations. To change the study area, edit the coordinates or replace `region` and set the CRS and 30 m grid origin for the new area. The Sentinel-2 screening uses both SCL and QA60, so masked QA60 periods have limited observation availability. Set `createDriveExportTask` to `true` to prepare a GeoTIFF export in the **Tasks** tab.
+
+## Run the offline Python example
 
 From a clone or downloaded copy of this repository, open a terminal in the repository folder. Use Python 3.12. The example was verified in a fresh Python 3.12 environment and runs offline after installation.
 
