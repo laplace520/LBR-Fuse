@@ -1,0 +1,23 @@
+{
+  "year": 2021,
+  "month": 8,
+  "longitude": 110.22,
+  "latitude": 39.36,
+  "crs": "EPSG:32649",
+  "transform": [
+    30,
+    0,
+    305085,
+    0,
+    -30,
+    4424715
+  ],
+  "stage_start": 2015,
+  "stage_end": 2024,
+  "annual_fit": 0.3183678388595581,
+  "landsat_rows": 572,
+  "sentinel_dates": 12,
+  "landtrendr_stage_excludes_target_month": true,
+  "expected_ndvi": 0.2623584681949762,
+  "catalog_extraction_date": "2026-12-01"
+}
