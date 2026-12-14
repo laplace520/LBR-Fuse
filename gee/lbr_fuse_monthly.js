@@ -5,21 +5,38 @@
 // SPDX-License-Identifier: MIT
 
 var settings = {
+  // For a new site, draw a polygon named geometry and enable useDrawnRegion.
+  useDrawnRegion: false,
   longitude: 110.22,
   latitude: 39.36,
   year: 2021,
   month: 8,
+  // true: test a withheld month. false: retain observations for monitoring.
   withholdTargetMonth: true,
   createDriveExportTask: false
 };
 
-// This is the fixed 30 m Landsat grid used for the public example.
-// For a different UTM zone, change the CRS and grid origin to suit the site.
+// The demonstration uses the original fixed 30 m grid.
 var crs = 'EPSG:32649';
 var transform = [30, 0, 305085, 0, -30, 4424715];
-var grid = ee.Projection(crs, transform);
 var examplePoint = ee.Geometry.Point([settings.longitude, settings.latitude]);
 var region = examplePoint.buffer(120, 1).bounds(1);
+if (settings.useDrawnRegion) {
+  if (typeof geometry === 'undefined') {
+    throw new Error('Draw a polygon named geometry in the Code Editor first.');
+  }
+  region = geometry;
+  // Obtain a stable 30 m grid for every target month at this site.
+  var referenceScene = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterBounds(region.centroid(1))
+    .filterDate('2021-01-01', '2022-01-01')
+    .sort('system:index').first();
+  var projection = ee.Image(referenceScene).select('SR_B4').projection().getInfo();
+  crs = projection.crs;
+  transform = projection.transform;
+  print('Landsat grid for the selected region', projection);
+}
+var grid = ee.Projection(crs, transform);
 var inputRegion = region.buffer(60, 1);
 var firstYear = 1986;
 var lastYear = 2024;
@@ -337,24 +354,31 @@ var mode = settings.withholdTargetMonth ? 'whole-month holdout' : 'monthly monit
 var diagnostic = monthlyNdvi.addBands(daily.count().rename('valid_daily_estimates'))
   .addBands(context.select(['stage_start', 'stage_end']))
   .addBands(model.select('stage_landsat_count'));
-print('LBR-Fuse ' + yearMonth + ' | ' + mode, diagnostic.reduceRegion({
-  reducer: ee.Reducer.first(),
-  geometry: examplePoint,
-  crs: crs,
-  crsTransform: transform,
-  maxPixels: 1000
-}));
+if (!settings.useDrawnRegion) {
+  print('LBR-Fuse ' + yearMonth + ' | ' + mode, diagnostic.reduceRegion({
+    reducer: ee.Reducer.first(),
+    geometry: examplePoint,
+    crs: crs,
+    crsTransform: transform,
+    maxPixels: 1000
+  }));
+} else {
+  print('LBR-Fuse ' + yearMonth + ' | ' + mode + ' | Use Inspector to check pixels.');
+}
 
-Map.centerObject(region, 15);
+Map.centerObject(region);
 Map.addLayer(monthlyNdvi, {
   min: 0, max: 0.65, palette: ['f7f3df', 'bad67b', '51a463', '115947']
 }, 'Monthly NDVI ' + yearMonth);
-Map.addLayer(examplePoint, {color: '303030'}, 'Example pixel', false);
+if (!settings.useDrawnRegion) {
+  Map.addLayer(examplePoint, {color: '303030'}, 'Example pixel', false);
+}
 
 if (settings.createDriveExportTask) {
   Export.image.toDrive({
     image: monthlyNdvi,
-    description: 'LBR_Fuse_' + yearMonth,
+    description: 'LBR_Fuse_' + yearMonth +
+      (settings.withholdTargetMonth ? '_holdout' : '_monitoring'),
     region: region,
     crs: crs,
     crsTransform: transform,
